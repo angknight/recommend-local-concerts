@@ -3,8 +3,6 @@
 Reads your recent Spotify listening, then ranks nearby concerts (Ticketmaster) by genre similarity —
 including artists you don't already listen to.
 
-The app is hosted here: https://recommend-local-concerts.streamlit.app/
-
 ## Setup
 
 **Requirements:** Python 3 (developed on 3.14) and a Spotify account. The Spotify account that owns the app needs
