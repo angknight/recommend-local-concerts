@@ -27,6 +27,21 @@ REQUIRED_ENV = [
 ]
 
 
+def load_streamlit_secrets():
+    """When hosted (e.g. Streamlit Community Cloud), keys come from Streamlit's
+    Secrets instead of .env. Copy any that aren't already set into the
+    environment so every module reads them the same way."""
+    try:
+        for key in REQUIRED_ENV:
+            if not os.environ.get(key) and key in st.secrets:
+                os.environ[key] = str(st.secrets[key])
+    except Exception:  # no secrets file: running locally with .env
+        pass
+
+
+load_streamlit_secrets()
+
+
 class SessionCacheHandler(CacheHandler):
     """Keeps the token in this browser session only, never on disk or shared."""
 
@@ -213,7 +228,8 @@ def main():
     if missing:
         st.error(
             "Missing environment variables: " + ", ".join(missing)
-            + ". Copy .env.example to .env and fill them in (see README)."
+            + ". Locally, copy .env.example to .env and fill them in. When hosted, add them to the "
+            "app's Secrets. See README."
         )
         return
 

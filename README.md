@@ -65,10 +65,37 @@ Open **http://127.0.0.1:8501** (not `localhost`; the Spotify login redirect won'
 3. Click **Find Concerts**. Results are ranked by **Match %** against your recent listening. Concerts whose
    artist Ticketmaster has no genre for appear under **Concerts We Couldn't Match To Your Taste**, with no score.
 
+## Deploying (Streamlit Community Cloud)
+
+Hosting gives you a link to share, but Spotify still limits a dev-mode app to **5 accounts** (including yours).
+Each person must be added under **User Management** in the Spotify dashboard, using the email on their Spotify
+account. Anyone else can clone the repo and run their own copy with their own keys.
+
+1. Push the repo to GitHub. `.env` is git-ignored, so your keys stay local.
+2. Sign in at https://share.streamlit.io with GitHub and click **Create app**. Pick the repo, branch `main` and
+   main file `app.py`. Under **Advanced settings**, choose Python 3.12 or newer.
+3. Note the app's URL (for example `https://your-app.streamlit.app`).
+4. In **Advanced settings → Secrets** (or later under the app's **Settings → Secrets**), paste:
+   ```toml
+   SPOTIFY_CLIENT_ID = "..."
+   SPOTIFY_CLIENT_SECRET = "..."
+   SPOTIFY_REDIRECT_URI = "https://your-app.streamlit.app"
+   TICKETMASTER_API_KEY = "..."
+   ```
+5. In the Spotify dashboard, open your app's **Settings** and add the same URL under **Redirect URIs** (no trailing
+   slash). Keep `http://127.0.0.1:8501` too if you still run it locally. Click **Save**.
+6. Add your friends under **User Management**, then send them the link.
+
+Other hosts that run a long-lived Python server (Render, Railway, Fly.io) also work: set the four values as
+environment variables and run `streamlit run app.py --server.port $PORT --server.address 0.0.0.0`. Serverless hosts
+such as Vercel don't support Streamlit.
+
 ### Troubleshooting
 
 - **"redirect_uri: Not matching configuration" on Spotify:** the URI in the dashboard doesn't match `.env`
   exactly, or you didn't click Save after adding it.
+- **A friend gets an error after logging in to Spotify:** their account isn't listed under **User Management**,
+  or the email you added doesn't match their Spotify account.
 - **"Spotify login failed" and `CERTIFICATE_VERIFY_FAILED` in the terminal:** you're behind a corporate TLS proxy
   that re-signs HTTPS traffic with a private root CA, which Python doesn't trust. Export your organization's root
   CA certificate to a PEM file, append it to Python's default certificates, and point `REQUESTS_CA_BUNDLE` at the
