@@ -5,16 +5,26 @@ including artists you don't already listen to.
 
 ## Setup
 
-**Requirements:** Python 3 (developed on 3.14) and a Spotify account. The Spotify account that owns the app needs
-Premium (Spotify's rule for dev-mode apps).
+**Requirements:**
+- **Python 3.11 or newer** (developed on 3.14). Check with `python3 --version`. macOS ships Python 3.9, which is
+  too old: install a newer one from https://www.python.org/downloads/ or with `brew install python`, then open a
+  new terminal and check again.
+- A Spotify account. The Spotify account that owns the app needs Premium (Spotify's rule for dev-mode apps).
+- A free Ticketmaster developer account (step 3).
 
-### 1. Install
+### 1. Get the code and install
 
 ```
+git clone https://github.com/angknight/recommend-local-concerts.git
+cd recommend-local-concerts
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
+
+`source .venv/bin/activate` only lasts for that terminal window. Your prompt shows `(.venv)` while it's active.
+Run it again (from the project folder) every time you open a new terminal, or commands like `streamlit` and
+`pytest` won't be found.
 
 ### 2. Get a Spotify Client ID and Secret
 
@@ -48,10 +58,14 @@ Fill in `.env`:
 
 ### 5. Run
 
+From the project folder, with the environment active (`source .venv/bin/activate`):
+
 ```
 pytest
 streamlit run app.py --server.port 8501
 ```
+
+`pytest` runs the tests and is optional. To stop the app, press **Ctrl+C** in the terminal.
 
 Open **http://127.0.0.1:8501**. Streamlit may open `localhost:8501` on its own; the app then shows a button to switch, because the Spotify login only works at the redirect address. The port must stay
 8501 to match the redirect URI.
@@ -71,7 +85,8 @@ Hosting gives you a link to share, but Spotify still limits a dev-mode app to **
 Each person must be added under **User Management** in the Spotify dashboard, using the email on their Spotify
 account. Anyone else can clone the repo and run their own copy with their own keys.
 
-1. Push the repo to GitHub. `.env` is git-ignored, so your keys stay local.
+1. Have the code in a GitHub repo you own: the original owner uses this repo; anyone else forks it first
+   (**Fork** on the repo's GitHub page). `.env` is git-ignored, so keys stay local.
 2. Sign in at https://share.streamlit.io with GitHub and click **Create app**. Pick the repo, branch `main` and
    main file `app.py`. Under **Advanced settings**, choose Python 3.12 or newer.
 3. Note the app's URL (for example `https://your-app.streamlit.app`).
@@ -92,6 +107,16 @@ such as Vercel don't support Streamlit.
 
 ### Troubleshooting
 
+- **`zsh: command not found: streamlit` (or `pytest`):** the environment isn't active in this terminal. Run
+  `source .venv/bin/activate` from the project folder. If that doesn't help, the install in step 1 failed; check
+  `python3 --version` is 3.11 or newer, delete the `.venv` folder and repeat step 1.
+- **`pip install` fails with "No matching distribution found" or "Requires-Python":** your Python is older than
+  3.11. Install a newer one (see Requirements), delete `.venv` and repeat step 1.
+- **"Missing environment variables" when the app opens:** `.env` doesn't exist in the project folder or a value
+  is blank (step 4). When hosted, a value is missing from the app's Secrets.
+- **"Spotify login couldn't be verified":** the login started at a different address than the one Spotify
+  returns to (for example `localhost:8501` instead of `127.0.0.1:8501`), took longer than 10 minutes, or the
+  browser blocked cookies. Open the exact `SPOTIFY_REDIRECT_URI` address and log in again.
 - **"redirect_uri: Not matching configuration" on Spotify:** the URI in the dashboard doesn't match `.env`
   exactly, or you didn't click Save after adding it.
 - **A friend gets an error after logging in to Spotify:** their account isn't listed under **User Management**,
