@@ -58,14 +58,21 @@ Fill in `.env`:
 
 ### 5. Run
 
-From the project folder, with the environment active (`source .venv/bin/activate`):
+Each time you want to run the app, open a terminal and run:
 
 ```
-pytest
+cd path/to/recommend-local-concerts
+source .venv/bin/activate
 streamlit run app.py --server.port 8501
 ```
 
-`pytest` runs the tests and is optional. To stop the app, press **Ctrl+C** in the terminal.
+Replace `path/to/recommend-local-concerts` with wherever the project folder is on your computer. The folder is
+named `recommend-local-concerts` if you used `git clone`, or `recommend-local-concerts-main` if you downloaded the
+ZIP from GitHub. Tip: type `cd ` (with a space), drag the folder from Finder into the terminal window, and press
+Enter. If you type a path that contains spaces, put it in quotes.
+
+To run the tests (optional), use `pytest` in place of the `streamlit` line. To stop the app, press **Ctrl+C** in
+the terminal.
 
 Open **http://127.0.0.1:8501**. Streamlit may open `localhost:8501` on its own; the app then shows a button to switch, because the Spotify login only works at the redirect address. The port must stay
 8501 to match the redirect URI.
