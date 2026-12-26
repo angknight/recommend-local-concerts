@@ -1,6 +1,9 @@
+import hmac
 import os
 import re
+import secrets
 import time
+from urllib.parse import urlparse
 
 import pandas as pd
 import requests
@@ -70,6 +73,40 @@ def exchange_code(code):
     return make_auth(MemoryCacheHandler()).get_access_token(code, as_dict=True, check_cache=False)
 
 
+STATE_COOKIE = "spotify_oauth_state"
+STATE_MAX_AGE = 600  # seconds the user has to finish logging in on Spotify
+
+
+def set_state_cookie(state):
+    """The Spotify redirect opens a new Streamlit session, so the OAuth state
+    can't live in session_state. A short-lived browser cookie survives the
+    redirect and ties the login to the browser that started it."""
+    secure = "; Secure" if os.environ["SPOTIFY_REDIRECT_URI"].startswith("https://") else ""
+    st.html(
+        f"<script>document.cookie = '{STATE_COOKIE}={state}; Path=/; Max-Age={STATE_MAX_AGE}; "
+        f"SameSite=Lax{secure}';</script>",
+        unsafe_allow_javascript=True,
+    )
+
+
+def state_matches(returned_state):
+    expected = st.context.cookies.get(STATE_COOKIE)
+    return bool(returned_state and expected and hmac.compare_digest(returned_state, expected))
+
+
+def origin(url):
+    u = urlparse(url)
+    return u.scheme, u.hostname, u.port or {"http": 80, "https": 443}.get(u.scheme)
+
+
+def on_redirect_origin():
+    """The state cookie belongs to the address the app was opened at, and Spotify
+    always returns to SPOTIFY_REDIRECT_URI. If they differ (e.g. localhost vs
+    127.0.0.1), the cookie is missing on return and the login can't be verified."""
+    here = st.context.url
+    return not here or origin(here) == origin(os.environ["SPOTIFY_REDIRECT_URI"])
+
+
 def get_spotify_client():
     """Returns an authenticated spotipy client, or None after rendering the login link."""
     auth = make_auth(SessionCacheHandler())
@@ -78,15 +115,33 @@ def get_spotify_client():
         token = auth.validate_token(token)  # refreshes if expired; None if unusable
     if not token and "code" in st.query_params:
         code = st.query_params["code"]
+        returned_state = st.query_params.get("state")
         st.query_params.clear()
-        try:
-            token = exchange_code(code)
-            auth.cache_handler.save_token_to_cache(token)
-        except Exception as e:
-            print(f"Spotify token exchange failed: {type(e).__name__}: {e}", flush=True)
-            st.error("Spotify login failed. Please try again.")
+        if not state_matches(returned_state):
+            print("Spotify login rejected: OAuth state missing or doesn't match", flush=True)
+            st.error("Spotify login couldn't be verified. Please log in again.")
+        else:
+            try:
+                token = exchange_code(code)
+                auth.cache_handler.save_token_to_cache(token)
+            except Exception as e:
+                print(f"Spotify token exchange failed: {type(e).__name__}: {e}", flush=True)
+                st.error("Spotify login failed. Please try again.")
+    elif not token and "error" in st.query_params:  # e.g. the user clicked Cancel on Spotify
+        st.query_params.clear()
+    if not token and not on_redirect_origin():
+        redirect_uri = os.environ["SPOTIFY_REDIRECT_URI"]
+        st.warning(f"Spotify login only works when the app is opened at {redirect_uri}.")
+        st.link_button(f"Open {redirect_uri}", redirect_uri)
+        return None
     if not token:
-        st.link_button("Log in with Spotify", auth.get_authorize_url())
+        # Reuse this browser's pending state so a second open tab doesn't invalidate the first.
+        pending = st.context.cookies.get(STATE_COOKIE, "")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{43}", pending):  # only reuse values this app made
+            pending = secrets.token_urlsafe(32)
+        state = st.session_state.setdefault("oauth_state", pending)
+        set_state_cookie(state)
+        st.link_button("Log in with Spotify", auth.get_authorize_url(state=state))
         return None
     return spotipy.Spotify(auth=token["access_token"])
 

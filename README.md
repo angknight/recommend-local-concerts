@@ -53,7 +53,7 @@ pytest
 streamlit run app.py --server.port 8501
 ```
 
-Open **http://127.0.0.1:8501** (not `localhost`; the Spotify login redirect won't work there). The port must stay
+Open **http://127.0.0.1:8501**. Streamlit may open `localhost:8501` on its own; the app then shows a button to switch, because the Spotify login only works at the redirect address. The port must stay
 8501 to match the redirect URI.
 
 ### 6. Use it
@@ -117,4 +117,4 @@ such as Vercel don't support Streamlit.
   looked up by exact normalized artist name. Artists Ticketmaster doesn't tag are listed under "Concerts We Couldn't Match To Your Taste".
 - Spotify's batch `/artists` endpoint was removed for new apps (Feb 2026); the app doesn't need it.
 - Genre similarity is a heuristic content-based model, not trained ML; no labeled feedback data exists.
-- Tokens live in the Streamlit session only. The OAuth `state` parameter isn't checked because the redirect starts a new session.
+- Tokens live in the Streamlit session only. The OAuth `state` is kept in a 10-minute browser cookie (the redirect starts a new Streamlit session) and checked on return.
